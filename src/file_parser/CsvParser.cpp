@@ -4,12 +4,11 @@
 #include <fstream>
 #include <iostream>
 
-// get the number of rows and cols in a csv file
-MatrixDimensions CsvParser::getDimensions(const std::string &path)
+// read through whole file once, store row/col names - gives dimensions
+// open file, throw away column names
+CsvParser::CsvParser(const std::string &path) :  mNumRows(0), mNumCols(0),
+mCurrentRow(0), mCurrentCol(0)
 {
-    // initialize struct that holds dimensions
-    MatrixDimensions dim(0,0);
-
     // open file stream
     std::ifstream file_str(path.c_str());
 
@@ -22,12 +21,12 @@ MatrixDimensions CsvParser::getDimensions(const std::string &path)
     do
     {
         std::getline(file_str, line, ',');
-        dim.nCol++;
+        ++mNumCols;
     }
     while ((pos = line.find('\n')) == std::string::npos);
 
     // get row size
-    dim.nRow++; // acount for current row
+    ++mNumRows; // acount for current row
     while (file_str.peek() != EOF)
     {
         // throw away data
@@ -40,18 +39,12 @@ MatrixDimensions CsvParser::getDimensions(const std::string &path)
         // increment row number, ignore last newline in file
         if (pos + 1 < line.size())
         {
-            dim.nRow++;
+            ++mNumRows;
         }
     }
-    return dim;
-}
 
-// read through whole file once, store row/col names - gives dimensions
-// open file, read column names
-CsvParser::CsvParser(const std::string &path) : mCurrentRow(0), mCurrentCol(0)
-{
+    // open member file stream and set at first element
     mFile.open(path.c_str());
-    std::string line;
     std::getline(mFile, line); // get rid of first line (column names)
 }
 
@@ -71,12 +64,9 @@ MatrixElement CsvParser::getNext()
         mCurrentCol = 0;
         return MatrixElement(mCurrentRow++, col, line.substr(0, pos));
     }
-    else if (std::isdigit(line[0])) // data
+    if (std::isdigit(line[0]) != 0) // data
     {
         return MatrixElement(mCurrentRow, mCurrentCol++, line);
     }
-    else // row/col name
-    {
-        return getNext();
-    }
+    return getNext();
 }
