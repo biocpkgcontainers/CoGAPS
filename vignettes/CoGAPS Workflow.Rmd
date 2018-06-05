@@ -57,21 +57,6 @@ Identifying context-specific transcription factor targets from prior knowledge a
 IEEE International Conference on Bioinformatics and Biomedicine, B310, in press.
 Please contact Elana J. Fertig ejfertig@jhmi.edu or Michael F. Ochs ochsm@tcnj.edu for assistance.
 
-# Installation
-The GAPS and CoGAPS algorithms are implemented in an open source C++ software and an R package
-to facilitate analysis, visualization, and integration with other R tools (CoGAPS, available through
-Bioconductor).
-With this version of CoGAPS, installation should be automatically completed through Bioconductor
-package installation:
-
-source("http://www.bioconductor.org/biocLite.R")
-
-biocLite("CoGAPS")
-
-The C++ software will be automatically compiled, linking to required boost libraries distributed as
-part of the CRAN BH package (http://cran.r-project.org/web/packages/BH/index.html) and Rcpp
-(http://cran.r-project.org/web/packages/Rcpp/index.html).
-
 # CoGAPS
 Here we read data into an R object, but we are currently adding support for passing a file name (.csv, .tsv, .mtx) for the data. This data comes with an uncertainty matrix (GIST.S) but we are also working on allowing just the data matrix to be passed.
 ```{r}
@@ -84,7 +69,7 @@ data("GIST")
 ```
 
 ## Running CoGAPS
-Here we run CoGAPS on the data set (GIST.D) for a few different values of nFactor (if the data matrix is M x N, then we find D = A * P, where A is M x nFactor and P is nFactor x N). Typically we run for 50000 iterations but we are also working on dynamically selecting the number of iterations so that the user can just pass a “max iterations” parameter if they choose, otherwise it will be handled internally.
+Here we run CoGAPS on the data set `GIST.D` for a few different values of nFactor (if the data matrix is M x N, then we find D = A * P, where A is M x nFactor and P is nFactor x N). Typically we run for 50000 iterations but we are also working on dynamically selecting the number of iterations so that the user can just pass a “max iterations” parameter if they choose, otherwise it will be handled internally.
 
 ```{r}
 nIterations <- 2500
@@ -99,7 +84,7 @@ for (nPatterns in patternRange)
 ```
 
 ## Selecting Number of Patterns
-Selecting the best value for nFactor (i.e. number of patterns) is the most difficult part of the analysis. The user may have different ways of selecting dimensionality. We are working on a more formal process for this. Here we show the simplest approach of plotting the error and selecting the least number of patterns that suffciently reduce the error.
+Selecting the best value for nFactor (i.e. number of patterns) is the most difficult part of the analysis. The user may have different ways of selecting dimensionality. We are working on a more formal process for this. Here we show the simplest approach of plotting the error and selecting the least number of patterns that sufficiently reduce the error.
 
 ```{r}
 chisq <- sapply(patternRange, function(i) cogapsResult[[i]]$meanChi2)
@@ -116,3 +101,28 @@ bestResult <- cogapsResult[[3]]
 plotP(bestResult$Pmean)
 # dev.off() # uncomment to save file to pdf
 ```
+
+
+# Using CoGAPS-based statistics to infer gene membership in annotated gene sets
+
+## CoGAPSStat
+The function `calcCoGAPSStat` is used to infer gene set activity in each pattern from the GAPS matrix factorization.
+$$ calcCoGAPSStat(Amean, Asd, GStoGenes, numPerm=500) $$
+`calcCoGAPSStat` calculates the gene set statistics for each column of a matrix A using a Z-score from the elements of the A matrix, the input gene set and permutation tests. The function outputs a list containing GSUpreg, GSDownreg, and GSActEst. 
+
+* *GSUpreg* lists p-values for upregulation of each gene set in each pattern
+
+* *GSDownreg* lists p-values for downregulation of each gene set in each pattern
+
+* *GSActEst* provides gene set activity through conversion of p-values to activity estimates of each gene set in each pattern
+
+```{r}
+data("SimpSim")
+calcCoGAPSStat(SimpSim.result$Amean, SimpSim.result$Asd, GStoGenes=GSets, numPerm=500)
+```
+
+## computeGeneGSProb
+Now using the `computeGeneGSProb` function, we can use the gene set statistic (returned from calcCoGAPSStat) to compute a statistic to quantify the likely membership of each gene annotated to a set based on its inferred activity. 
+$$ computeGeneGSProb(Amean, Asd, GStoGenes, numPerm=500) $$
+The statistic used to infer membership compares the expression pattern of a gene annotated as a member of a gene set to the common expression pattern of all annotated members of that gene set. The function outputs the p-value of a set membership for each gene specified in GStoGenes. 
+
