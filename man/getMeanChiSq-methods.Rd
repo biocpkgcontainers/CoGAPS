@@ -15,10 +15,12 @@ getMeanChiSq(object)
 }
 \value{
 chi-sq error
-data(SimpSim)
-result <- CoGAPS(SimpSim.data)
-meanChiSq(result)
 }
 \description{
 return chi-sq of final matrices
+}
+\examples{
+data(SimpSim)
+result <- CoGAPS(SimpSim.data)
+getMeanChiSq(result)
 }
