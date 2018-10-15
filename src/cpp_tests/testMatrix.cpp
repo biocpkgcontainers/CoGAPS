@@ -3,9 +3,9 @@
 #include "../file_parser/CsvParser.h"
 #include "../file_parser/TsvParser.h"
 #include "../file_parser/MtxParser.h"
-#include "../math/Algorithms.h"
-
-#if 0
+#include "../math/Random.h"
+#include "../math/VectorMath.h"
+#include "../math/MatrixMath.h"
 
 static std::vector<unsigned> sequentialVector(unsigned n)
 {
@@ -20,18 +20,13 @@ static std::vector<unsigned> sequentialVector(unsigned n)
 template <class DataType>
 static void testFullConstructor(float expectedSum, unsigned nr, unsigned nc, 
 const DataType &data, bool transpose=false, bool partitionRows=false,
-const std::vector<unsigned> &indices=std::vector<unsigned>(1))
+const std::vector<unsigned> &indices=std::vector<unsigned>())
 {
-    RowMatrix rm(data, transpose, partitionRows, indices);
-    ColMatrix cm(data, transpose, partitionRows, indices);
+    Matrix mat(data, transpose, partitionRows, indices);
 
-    REQUIRE(rm.nRow() == nr);
-    REQUIRE(rm.nCol() == nc);
-    REQUIRE(cm.nRow() == nr);
-    REQUIRE(cm.nCol() == nc);
-
-    REQUIRE(expectedSum == gaps::algo::sum(rm));
-    REQUIRE(expectedSum == gaps::algo::sum(cm));
+    REQUIRE(mat.nRow() == nr);
+    REQUIRE(mat.nCol() == nc);
+    REQUIRE(expectedSum == gaps::sum(mat));
 }
 
 template <class DataType>
@@ -79,12 +74,10 @@ TEST_CASE("Test Writing/Reading Matrices from File")
     FileParser::writeToMtx("testMatWrite.mtx", ref);
 
     // read matrices from file
-    RowMatrix rmTsv("testMatWrite.tsv", false, false, sequentialVector(1));
-    RowMatrix rmCsv("testMatWrite.csv", false, false, sequentialVector(1));
-    RowMatrix rmMtx("testMatWrite.mtx", false, false, sequentialVector(1));
-    ColMatrix cmTsv("testMatWrite.tsv", false, false, sequentialVector(1));
-    ColMatrix cmCsv("testMatWrite.csv", false, false, sequentialVector(1));
-    ColMatrix cmMtx("testMatWrite.mtx", false, false, sequentialVector(1));
+    Matrix mat(ref, false, false, sequentialVector(0));
+    Matrix matTsv("testMatWrite.tsv", false, false, sequentialVector(0));
+    Matrix matCsv("testMatWrite.csv", false, false, sequentialVector(0));
+    Matrix matMtx("testMatWrite.mtx", false, false, sequentialVector(0));
 
     // delete files
     std::remove("testMatWrite.tsv");
@@ -92,40 +85,29 @@ TEST_CASE("Test Writing/Reading Matrices from File")
     std::remove("testMatWrite.mtx");
 
     // test matrices
-    REQUIRE(gaps::algo::sum(rmTsv) == gaps::algo::sum(ref));
-    REQUIRE(gaps::algo::sum(rmCsv) == gaps::algo::sum(ref));
-    REQUIRE(gaps::algo::sum(rmMtx) == gaps::algo::sum(ref));
-    REQUIRE(gaps::algo::sum(cmTsv) == gaps::algo::sum(ref));
-    REQUIRE(gaps::algo::sum(cmCsv) == gaps::algo::sum(ref));
-    REQUIRE(gaps::algo::sum(cmMtx) == gaps::algo::sum(ref));
+    REQUIRE(gaps::sum(mat) == gaps::sum(ref));
+    REQUIRE(gaps::sum(matTsv) == gaps::sum(ref));
+    REQUIRE(gaps::sum(matCsv) == gaps::sum(ref));
+    REQUIRE(gaps::sum(matMtx) == gaps::sum(ref));
 }
 
 TEST_CASE("Test Matrix.h")
 {
-    SECTION("Default Construction")
-    {
-        RowMatrix rm(10, 25);
-        ColMatrix cm(10, 25);
+    GapsRng::setSeed(123);
 
-        REQUIRE(rm.nRow() == 10);
-        REQUIRE(rm.nCol() == 25);
-        REQUIRE(cm.nRow() == 10);
-        REQUIRE(cm.nCol() == 25);
+    SECTION("Default Constructor")
+    {
+        Matrix mat;
+        REQUIRE(mat.empty());
     }
 
-    SECTION("Copy Construction")
+    SECTION("Size Constructor")
     {
-        RowMatrix rm1(10, 25);
-        ColMatrix cm1(rm1);
-
-        REQUIRE(cm1.nRow() == 10);
-        REQUIRE(cm1.nCol() == 25);
-
-        RowMatrix rm2(10, 25);
-        ColMatrix cm2(rm1);
-
-        REQUIRE(rm2.nRow() == 10);
-        REQUIRE(rm2.nCol() == 25);
+        Matrix mat(100, 250);
+        REQUIRE(!mat.empty());
+        REQUIRE(mat.nRow() == 100);
+        REQUIRE(mat.nCol() == 250);
+        REQUIRE(gaps::isVectorZero(mat.getCol(14)));
     }
 
     SECTION("Full Constructor")
@@ -155,12 +137,4 @@ TEST_CASE("Test Matrix.h")
         std::remove("testMatWrite.csv");
         std::remove("testMatWrite.mtx");
     }
-
-    SECTION("Arithmetic")
-    {
-
-    }
 }
-
-
-#endif
